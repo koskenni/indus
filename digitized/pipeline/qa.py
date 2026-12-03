@@ -23,7 +23,7 @@ for p in pages:
             if orig.shape[0]<186: orig=np.vstack([orig,np.full((186-orig.shape[0],orig.shape[1]),255,np.uint8)])
             rend=np.full_like(orig,255); lbl=np.full((44,orig.shape[1]),255,np.uint8)
             for l in byrow.get(k,[]):
-                t=code2t[(l['sign'],l['variant_code'])]; im=t['img']; ty=t['top']+56; xx=l['x_left']-x0
+                t=code2t.get((l['sign'],l['variant_code'])) or code2t[(124,767)]; im=t['img']; ty=t['top']+56; xx=l['x_left']-x0
                 h,w=im.shape; h=min(h,186-ty); w=min(w,rend.shape[1]-xx)
                 if h>0 and w>0 and xx>=0: rend[ty:ty+h,xx:xx+w]=np.minimum(rend[ty:ty+h,xx:xx+w],255-im[:h,:w]*255)
                 if l['underlined']: rend[176:180,max(0,xx):max(0,xx)+t['w']:12]=0

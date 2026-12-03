@@ -3,7 +3,7 @@ from common import *
 import pickle,csv,os
 OUT=sys.argv[1]
 T=pickle.load(open(S+'/work/templates.pkl','rb'))
-F=pickle.load(open(S+'/work/g_results.pkl','rb'))
+F=pickle.load(open(S+'/work/g_refined.pkl','rb'))
 R=pickle.load(open(S+'/work/c_rows4.pkl','rb'))
 TV=np.array([t['vec'].ravel() for t in T])
 twin={}
@@ -12,6 +12,7 @@ for i,t in enumerate(T):
         c=[j for j,u in enumerate(T) if u['rank']==t['rank'] and u['ul']==flag]
         twin[(i,flag)]=min(c,key=lambda j:np.linalg.norm(TV[j]-TV[i])) if c else None
 BOUND=115; LOWC=0.3
+code2t={(t['rank'],t['code']):t for t in T}
 rows=sorted(R,key=lambda r:(r['page'],r['col'],r['ytop']))
 insc=[]
 for r in rows:
@@ -41,19 +42,49 @@ for I in insc:
             isul=cov.mean()>=0.3 if w>0 else False
             j=twin[(s['t'],isul)]
             tt=T[j] if j is not None else T[s['t']]
-            tokens.append(dict(rank=tt['rank'],code=tt['code'],ul=isul,d=s['d'],x0=s['x0'],x1=s['x1'],ytop=r['ytop'],page=r['page'],col=r['col']))
+            # user decision: long strokes are 144, 145, 147 (not the long variants of 121-123)
+            LONG={(121,False):(144,8),(121,True):(144,501),(122,False):(145,9),(122,True):(145,543),(123,False):(147,10),(123,True):(147,424)}
+            if tt['rank'] in (121,122,123) and tt['h']>100:
+                tt=code2t[LONG[(tt['rank'],isul)]]
+            if tt['rank'] in (124,150) and tt['h']>100:   # four long strokes -> 150 (user decision)
+                tt=code2t[(150,294)] if isul else dict(code2t[(124,767)],rank=150,code='')
+            amb=[r for r in (s.get('alts') and sorted(set(T[k]['rank'] for f,d_,k in s['alts'] if f==s['alts'][0][0])) or [])]
+            if set(amb) in ({121,144},{122,145},{123,147},{124,150}): amb=[]
+            if len(amb)<2: amb=[]
+            lowc=s['d']>LOWC or (s.get('fs',-1)>=0 and s['fs']/max(s.get('ink',1),1)>0.1)
+            tokens.append(dict(amb=amb,lowc=lowc,fs=s.get('fs',-1),rank=tt['rank'],code=tt['code'],ul=isul,d=s['d'],x0=s['x0'],x1=s['x1'],ytop=r['ytop'],page=r['page'],col=r['col']))
             prev=s
     # strip leading/trailing boundaries
     while tokens and tokens[0]=='/': tokens.pop(0)
     while tokens and tokens[-1]=='/': tokens.pop()
+    # user decision: narrow hatching = 397 at the beginning, 398 at the end (per line/side segment)
+    HV={(397,False):597,(397,True):13,(398,False):598,(398,True):542}
+    segs_=[[]]
+    for t in tokens:
+        if t=='/': segs_.append([])
+        else: segs_[-1].append(t)
+    ntext=sum(len(g) for g in segs_)
+    for gi,g in enumerate(segs_):
+        for k,t in enumerate(g):
+            if t['rank'] not in (397,398): continue
+            first=(k==0); last=(k==len(g)-1)
+            if first and not last: r=397
+            elif last and not first: r=398
+            elif first and last and ntext>1:
+                # lone hatch in its own line/side: judge by position in whole text
+                r=397 if gi==0 else (398 if gi==len(segs_)-1 else None)
+            else: r=None
+            if r is None: t['amb']=[397,398]; continue
+            t['rank']=r; t['code']=HV[(r,t['ul'])]; t['amb']=[]
     signs=[t for t in tokens if t!='/']
     text=' '.join('/' if t=='/' else f"{t['rank']}{'*' if t['ul'] else ''}" for t in tokens)
     var=' '.join('/' if t=='/' else f"{t['rank']}.{t['code']}" for t in tokens)
-    low=[str(k+1) for k,t in enumerate(signs) if t['d']>LOWC]
+    low=[str(k+1) for k,t in enumerate(signs) if t['lowc']]
+    ambp=[f"{k+1}:{'|'.join(map(str,t['amb']))}" for k,t in enumerate(signs) if t['amb']]
     m=__import__('re').fullmatch(r'(\d+)([A-F]?)',h['num_fixed'])
     rec=dict(inscription=h['num_fixed'],number=int(m.group(1)),suffix=m.group(2),
              type_code=code[0:2],lines_code=code[2].strip(),icon_code=code[3:5].strip(),
-             n_signs=len(signs),text=text,text_variants=var,low_confidence_positions=','.join(low),
+             n_signs=len(signs),text=text,text_variants=var,low_confidence_positions=','.join(low),ambiguous_positions=' '.join(ambp),
              max_match_distance=round(max([t['d'] for t in signs]),3) if signs else '',
              printed_page=h['page']-1,pdf_page=h['page'],column=h['col']+1,list_lines=len(I['rows']),
              number_corrected=int(h['num_changed']))
@@ -63,7 +94,7 @@ for I in insc:
         if t=='/': seg_no+=1; continue
         pos+=1
         longrows.append(dict(inscription=h['num_fixed'],position=pos,segment=seg_no,sign=t['rank'],variant_code=t['code'],
-            underlined=int(t['ul']),match_distance=round(t['d'],3),low_confidence=int(t['d']>LOWC),
+            underlined=int(t['ul']),match_distance=round(t['d'],3),fine_mismatch=t['fs'],low_confidence=int(t['lowc']),ambiguous_with='|'.join(str(r) for r in t['amb'] if r!=t['rank']),
             pdf_page=t['page'],column=t['col']+1,y=t['ytop'],x_left=t['x0'],x_right=t['x1']))
 os.makedirs(OUT,exist_ok=True)
 def wr(name,L):
