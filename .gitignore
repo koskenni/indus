@@ -8,3 +8,4 @@
 
 # the 1994 sign-list glyphs are data, keep them
 !digitized/signlist_1994/glyphs/*.png
+.~lock.*
