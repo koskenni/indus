@@ -1,0 +1,200 @@
+<title>Indus Corpus 1995</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<style>
+/* Layout: sticky search/filter bar over a single column of inscription rows; each row = identity column + glyph lines drawn from the 1994 sign list. Sign index opens as a panel under the bar. */
+:root{
+  --bg:#eef1f2; --panel:#fbfcfc; --ink:#1a2129; --muted:#5b6672; --line:#d3d9dd;
+  --accent:#24508a; --accent-soft:#dde6f2; --hit:#f2d27a; --hit-ink:#3d2c00;
+  --display:"Spectral",Georgia,serif; --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --panel:#1a2027; --ink:#e3e8ec; --muted:#97a3ae; --line:#2d363f;
+  --accent:#9dbcf0; --accent-soft:#22324a; --hit:#7a5c12; --hit-ink:#ffeec2; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --panel:#1a2027; --ink:#e3e8ec; --muted:#97a3ae; --line:#2d363f;
+  --accent:#9dbcf0; --accent-soft:#22324a; --hit:#7a5c12; --hit-ink:#ffeec2; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+h1{font-family:var(--display);font-weight:600;font-size:2rem;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:70ch;margin:8px 0 0}
+.lede code{font-family:var(--mono);font-size:.88em}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:12px;margin-top:16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.row1{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#q{flex:1 1 260px;min-width:0;font:inherit;font-family:var(--mono);font-size:.95rem;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:.85rem;border:0;background:var(--panel);color:var(--ink);padding:6px 11px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+.btn{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:6px 11px;cursor:pointer}
+.btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tog{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+.row2{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.row2 b{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.8rem;background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:2px 4px 2px 10px}
+.chip button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1;padding:0 6px}
+.index{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:52vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.card{border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}
+.card .hd{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:var(--ink);cursor:pointer;padding:2px;border-radius:4px;font:inherit;text-align:left}
+.card .hd[aria-pressed="true"]{background:var(--accent-soft)}
+.card .hd b{font-family:var(--mono);font-weight:500}
+.card .hd span{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.vars{display:flex;flex-wrap:wrap;gap:2px}
+.ix{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-width:44px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;padding:4px 2px;font:inherit}
+.ix:hover{border-color:var(--line)}
+.ix[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.ix .lab{font-family:var(--mono);font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;margin-top:8px}
+.ent{display:grid;grid-template-columns:150px 1fr;gap:6px 18px;padding:12px 0;border-bottom:1px solid var(--line)}
+.id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.key{font-family:var(--mono);font-weight:500;font-size:1.05rem}
+.meta{font-family:var(--mono);font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.meta a,.link{color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0;font:inherit}
+.text{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ln{display:flex;align-items:center;gap:8px;min-width:0}
+.side{font-family:var(--mono);font-size:.72rem;color:var(--muted);width:2em;flex:none}
+.glyphs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 3px;min-width:0}
+.g{display:inline-flex;flex-direction:column;align-items:center;gap:1px;border-radius:4px;padding:1px 2px;color:var(--ink)}
+.g i{display:block;background:currentColor;-webkit-mask-image:url(glyphs95.png);mask-image:url(glyphs95.png);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.g small{font-family:var(--mono);font-size:.66rem;color:var(--muted);line-height:1.1}
+.g.hit{background:var(--hit);color:var(--hit-ink)}
+.g.hit small{color:var(--hit-ink)}
+.g small.ap{text-decoration:underline dotted;text-underline-offset:2px}
+.cls{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.7rem;color:var(--muted);border:1px solid var(--muted);border-radius:2px;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 4px)}
+.cls.box{background:transparent}
+.cls.blank{background:transparent;border-style:dashed}
+.empty{color:var(--muted);padding:30px 0;text-align:center}
+.more{align-self:center;margin-top:16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:620px){.ent{grid-template-columns:1fr}.id{flex-direction:row;flex-wrap:wrap;gap:4px 12px;align-items:baseline}}
+</style>
+<div class="wrap">
+  <h1>Indus Corpus 1995</h1>
+  <p class="lede">Parpola's 1995 coded corpus, drawn with the sign-variant glyphs of the 1994 sign list (Fig. 5.1). Each line is shown as it appears on the object, so it reads from right to left. Search by text number (<code>M-35</code>, <code>H-210</code>, or a 1979 number like <code>737</code>), or by a sign sequence in reading order (<code>311 091</code>). A letter after a number names a variant of the 1994 sign list (<code>311j</code>); <code>311</code> finds any variant. Note that the 1995 coding nearly always gives each sign one fixed letter: its principal, circled variant in the sign list. So the glyphs show the standard form of each sign, not the shape on the individual object. About ten occurrences carry a different letter; the sign index lists every letter used, with its count.</p>
+  <div class="legend" id="legend"></div>
+  <div class="bar">
+    <div class="row1">
+      <input id="q" type="search" placeholder="Text number or sign sequence, e.g. M-35 or 311 091" aria-label="Search texts" autocomplete="off" spellcheck="false">
+      <div class="seg" id="site" role="group" aria-label="Collection"></div>
+      <button class="btn" id="ixbtn" type="button" aria-pressed="false" aria-controls="index">Sign index</button>
+      <label class="tog"><input type="checkbox" id="nums" checked> Sign numbers</label>
+    </div>
+    <div class="row2"><span id="count"></span><span id="chips"></span></div>
+    <div class="index" id="index" hidden></div>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="btn more" id="more" type="button" hidden>Show more</button>
+</div>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const E=D.E,SP=D.SP,REV=D.REV,F=D.F;
+const $=id=>document.getElementById(id);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const CLS={'001':['?','Illegible sign (1979: 395)',''],'002':['','Damaged area (1979: 396)',''],'003':['','Broken: text starts damaged (1979: 397)','narrow'],
+  '004':['','Broken: text ends damaged (1979: 398)','narrow'],'005':['','Narrow hatching (1979: 399)','narrow'],'006':['','Empty box (1979: 400)','box'],'007':['≡','Uninscribed (1979: 401)','blank']};
+const SITES=[['all','All'],['num','1979 nos.'],['M','M-'],['H','H-']];
+let site='all',sign=null,q='',shown=100,nums=true;
+try{const s=localStorage.getItem('c95nums');if(s!=null)nums=s==='1'}catch(e){}
+$('nums').checked=nums;
+const sgn=c=>c.slice(0,3);
+const FB=D.FB||{};
+const isVar=c=>/^[A-Z]$/.test(c[3]||'');
+// label as in the printed sign list: 311J -> 311j; 049_ -> 049; other marks (* 1 2) kept
+const lab=c=>c.endsWith(':')?c:sgn(c)+(isVar(c)?c[3].toLowerCase():(c[3]==='_'?'':c[3]||''));
+const key=c=>isVar(c)?c:sgn(c);   // filter key: exact variant when the code names one
+const descr=k=>k.length===3?'sign '+k:'variant '+lab(k);
+const eq79=c=>{const r=REV[sgn(c)];return r&&r.length?r.join('/'):''};
+function glyph(c,f,hit){
+  const g=el('span','g'+(hit?' hit':''));const cl=c.endsWith(':')?CLS[sgn(c)]:null;
+  g.title=cl?c+'  '+cl[1]:lab(c)+(lab(c)!==c?'  (1995 code '+c+')':'')+(FB[c]?'\nno variant letter in the 1995 code; drawn as '+lab(FB[c].toUpperCase()):'')+(eq79(c)?'\n≈ 1979: '+eq79(c):'');
+  if(cl){const b=el('span','cls '+(cl[2]||''),cl[0]);const h=Math.round(96*f*0.62);b.style.height=h+'px';b.style.width=(cl[2]==='narrow'?Math.round(h*.35):Math.round(h*.75))+'px';g.append(b)}
+  else{const p=SP[c];if(p){const [x,y,w,h]=p;const i=el('i');i.style.width=(w*f)+'px';i.style.height=(h*f)+'px';
+    i.style.maskPosition=i.style.webkitMaskPosition=(-x*f)+'px '+(-y*f)+'px';i.style.maskSize=i.style.webkitMaskSize=(2000*f)+'px auto';g.append(i)}
+    else g.append(el('span','cls box',c))}
+  if(nums){const sm=el('small',FB[c]?'ap':null,lab(c));g.append(sm)}
+  g.onclick=()=>{setSign(key(c))};g.style.cursor='pointer';
+  return g}
+// reading-order sign numbers per line, for sequence search
+for(const e of E){e.rd=e.L.map(([s,l])=>l.slice().reverse());e.all=new Set(e.L.flatMap(([s,l])=>l.flatMap(c=>[sgn(c),c])))}
+// search tokens: 311 -> '311' (any variant), 311j -> '311J'
+const tokKey=x=>{const m=/^(\d{1,3})([a-z]?)$/i.exec(x);return m?m[1].padStart(3,'0')+m[2].toUpperCase():null};
+const hitTok=(k,c)=>k.length===3?sgn(c)===k:c===k;
+function seqIn(a,ks){for(let i=0;i+ks.length<=a.length;i++){let ok=true;for(let j=0;j<ks.length;j++)if(!hitTok(ks[j],a[i+j])){ok=false;break}if(ok)return true}return false}
+function normKey(s){return s.toUpperCase().replace(/^([MH])-?0*/,'$1-').replace(/^0+/,'')}
+function matches(e){
+  if(site==='num'&&!/^\d/.test(e.k))return false;
+  if(site==='M'&&!e.k.startsWith('M-'))return false;
+  if(site==='H'&&!e.k.startsWith('H-'))return false;
+  if(sign&&!e.all.has(sign))return false;
+  if(!q)return true;
+  const t=q.trim();
+  if(/^\d{1,3}[a-z]$/i.test(t))return e.rd.some(r=>seqIn(r,[tokKey(t)]));
+  if(/^[MHmh]-?\d/.test(t)||/^\d{1,4}[A-Z]?$/i.test(t)){
+    const nk=normKey(t);if(normKey(e.k)===nk)return true;
+    if(/^\d/.test(t)&&e.n79.includes(String(parseInt(t,10))))return true;
+    return false}
+  const ks=t.split(/[\s,]+/).filter(Boolean).map(tokKey);
+  if(ks.some(k=>!k))return false;
+  return e.rd.some(r=>seqIn(r,ks))}
+function hitSet(e){const h=new Set();if(sign)h.add(sign);
+  const t=q.trim();if(t&&(/\s/.test(t)||/^\d{1,3}[a-z]$/i.test(t)))t.split(/[\s,]+/).forEach(x=>{const k=tokKey(x);if(k)h.add(k)});return h}
+const isHit=(h,c)=>h.has(sgn(c))||h.has(c);
+function row(e){
+  const r=el('article','ent');const id=el('div','id');
+  id.append(el('span','key',e.k));
+  if(e.n79.length&&!/^\d/.test(e.k))id.append(el('span','meta','1979: '+e.n79.slice(0,4).join(', ')+(e.n79.length>4?' …':'')));
+  id.append(el('span','meta','type '+e.c));
+  if(e.gn>1){const m=el('span','meta');const a=el('button','link',e.gn+' copies');a.type='button';a.onclick=()=>{$('q').value='';q='';sign=null;group=e.g;render()};m.append(a);id.append(m)}
+  r.append(id);
+  const tx=el('div','text');const h=hitSet(e);const multi=e.L.length>1;
+  for(const [s,l] of e.L){const ln=el('div','ln');if(multi)ln.append(el('span','side',s));
+    const gs=el('div','glyphs');if(!l.length)gs.append(el('span','meta','(no signs coded)'));
+    for(const c of l)gs.append(glyph(c,0.42,isHit(h,c)));
+    ln.append(gs);tx.append(ln)}
+  r.append(tx);return r}
+let group=null,cur=[];
+function render(){
+  cur=E.filter(e=>(group?e.g===group&&e.gn>1:true)&&matches(e));
+  const L=$('list');L.replaceChildren();
+  if(!cur.length)L.append(el('p','empty','No texts match. Clear the search or the sign filter.'));
+  for(const e of cur.slice(0,shown))L.append(row(e));
+  $('more').hidden=cur.length<=shown;$('more').textContent='Show more ('+(cur.length-shown)+' left)';
+  const sCount=cur.reduce((a,e)=>a+e.L.reduce((b,[s,l])=>b+l.length,0),0);
+  $('count').replaceChildren(el('b',null,cur.length.toLocaleString('en')),document.createTextNode(' texts · '+sCount.toLocaleString('en')+' signs'));
+  const ch=$('chips');ch.replaceChildren();
+  const addChip=(lab,clear)=>{const c=el('span','chip',lab);const b=el('button',null,'×');b.type='button';b.setAttribute('aria-label','Remove filter '+lab);b.onclick=clear;c.append(b);ch.append(c,document.createTextNode(' '))};
+  if(sign){const s3=sgn(sign);addChip(descr(sign)+(REV[s3]?' (1979: '+REV[s3].join('/')+')':''),()=>{setSign(null)});
+    if(sign.length>3){const a=el('button','link','all variants of '+s3);a.type='button';a.onclick=()=>setSign(s3);ch.append(a,document.createTextNode(' '))}}
+  if(group)addChip('copies of text '+group,()=>{group=null;shown=100;render()});
+  for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',String(b.dataset.s===sign));
+}
+function setSign(s){sign=(s===sign)?null:s;shown=100;render();window.scrollTo({top:$('list').offsetTop-160,behavior:'auto'})}
+// site buttons
+for(const [k,lab] of SITES){const b=el('button',null,lab);b.type='button';b.setAttribute('aria-pressed',String(k===site));
+  b.onclick=()=>{site=k;shown=100;for(const x of $('site').children)x.setAttribute('aria-pressed',String(x===b));render()};$('site').append(b)}
+// sign index: one card per sign; each variant used in the corpus with its count
+(function(){const by={},tot={};for(const [c,n] of Object.entries(F)){if(c.endsWith(':'))continue;const s=sgn(c);(by[s]=by[s]||[]).push(c);tot[s]=(tot[s]||0)+n}
+  const ix=$('index');
+  for(const s of Object.keys(by).sort()){const card=el('div','card');
+    const hd=el('button','hd');hd.type='button';hd.dataset.s=s;hd.append(el('b',null,s),el('span',null,tot[s]+(REV[s]?' · ≈1979: '+REV[s].join('/'):'')));
+    hd.title='All variants of '+s;hd.onclick=()=>setSign(s);card.append(hd);
+    const vs=el('div','vars');
+    for(const c of by[s].sort((a,b)=>lab(a).length-lab(b).length||lab(a).localeCompare(lab(b)))){const b=el('button','ix');b.type='button';b.dataset.s=key(c);
+      const g=glyph(c,0.3,false);g.onclick=null;g.querySelector('small')?.remove();b.append(g,el('span','lab',lab(c).slice(3)||'–'));
+      b.title=lab(c)+' — '+F[c]+' occurrences'+(FB[c]?' (no variant letter; drawn as '+lab(FB[c].toUpperCase())+')':'');
+      b.append(el('span','lab',String(F[c])));
+      b.onclick=()=>setSign(key(c));vs.append(b)}
+    card.append(vs);ix.append(card)}})();
+$('ixbtn').onclick=()=>{const ix=$('index');ix.hidden=!ix.hidden;$('ixbtn').setAttribute('aria-pressed',String(!ix.hidden))};
+let tm=null;$('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{q=$('q').value;group=null;shown=100;render()},200)};
+$('nums').onchange=()=>{nums=$('nums').checked;try{localStorage.setItem('c95nums',nums?'1':'0')}catch(e){};render()};
+$('more').onclick=()=>{shown+=200;render()};
+// legend for class codes
+(function(){const lg=$('legend');for(const k of ['001','002','003','004','005','006','007']){const s=el('span');const g=glyph(k+':',0.42,false);g.onclick=null;g.style.cursor='';g.querySelector('small')?.remove();s.append(g);s.append(document.createTextNode(CLS[k][1]));lg.append(s)}})();
+render();
+</script>

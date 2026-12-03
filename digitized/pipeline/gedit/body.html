@@ -1,0 +1,314 @@
+<title>Sign List Glyph Editor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500&display=swap">
+<style>
+/* Layout: sticky filter bar over a wrapped grid of sign tiles (sign-list order); clicking a tile opens a full-height editor sheet with the zoomed glyph canvas beside the scan it was cut from. */
+:root{
+  --bg:#f3f4f2;--panel:#ffffff;--ink:#1c2321;--muted:#5f6b67;--line:#d5dad7;
+  --accent:#1f5f8b;--accent-soft:#dde9f2;--warn:#9a5b00;--warn-soft:#f6e8d2;--ok:#2d6a3e;
+  --paper:#ffffff;--shade:rgba(20,28,26,.45);
+  --sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--display:"Spectral",Georgia,serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151a19;--panel:#1e2523;--ink:#e3e8e6;--muted:#97a39f;--line:#33403c;
+  --accent:#7db4dc;--accent-soft:#223645;--warn:#e0a85a;--warn-soft:#3a2d1a;--ok:#7cc48f;--shade:rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151a19;--panel:#1e2523;--ink:#e3e8e6;--muted:#97a39f;--line:#33403c;
+  --accent:#7db4dc;--accent-soft:#223645;--warn:#e0a85a;--warn-soft:#3a2d1a;--ok:#7cc48f;--shade:rgba(0,0,0,.6);color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--sans);font-size:15px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-family:var(--display);font-weight:500;font-size:1.75rem;margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:72ch;margin:6px 0 0}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:12px;margin-top:12px;border-bottom:1px solid var(--line)}
+#q{flex:0 1 220px;min-width:0;font:inherit;font-family:var(--mono);padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:.85rem;border:0;background:var(--panel);color:var(--ink);padding:6px 11px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+.count{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.status{font-size:.85rem;color:var(--muted)}
+.status.bad{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin-top:14px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:104px;padding:6px 2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;font:inherit;color:var(--ink)}
+.tile:hover{border-color:var(--accent)}
+.tile .im{background:var(--paper);display:block;flex:none}
+.tile .lab{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.tile.pr .lab{color:var(--ink);font-weight:500}
+.tile.pr .lab::after{content:" ◯";font-size:.7em}
+.tile .flag{position:absolute;top:4px;right:4px;display:flex;gap:3px}
+.dot{width:8px;height:8px;border-radius:50%}
+.dot.ed{background:var(--ok)}.dot.rc{background:var(--warn)}.dot.nt{background:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8rem;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+/* editor sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--shade);display:flex;align-items:stretch;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.ed{background:var(--bg);border:1px solid var(--line);border-radius:10px;width:min(1180px,100%);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.edh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.edh h2{font-family:var(--mono);font-weight:500;font-size:1.3rem;margin:0}
+.edh .sp{flex:1}
+.btn{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:6px 11px;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:.85rem}
+.tools label{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.tools input[type=range]{width:110px}
+.tools .val{font-family:var(--mono);color:var(--ink);min-width:2.5ch;font-variant-numeric:tabular-nums}
+.edb{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,360px);gap:14px;padding:14px;min-height:0;flex:1}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:360px;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/16px 16px;border-radius:6px;overflow:hidden;touch-action:none}
+#cv{image-rendering:pixelated;background:var(--paper);box-shadow:0 0 0 1px var(--line);cursor:none;touch-action:none}
+#cur{position:absolute;pointer-events:none;border:1px solid var(--accent);border-radius:50%;box-shadow:0 0 0 1px var(--paper);transform:translate(-50%,-50%)}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.side h3{font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+#ctx{width:100%;height:auto;background:var(--paper);border-radius:4px;box-shadow:0 0 0 1px var(--line)}
+.meta{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+textarea{font:inherit;font-size:.9rem;width:100%;min-height:70px;resize:vertical;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);box-sizing:border-box}
+.chk{display:flex;align-items:center;gap:8px;font-size:.88rem}
+.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.savebar .msg{font-size:.85rem;color:var(--muted)}
+.savebar .msg.bad{color:var(--warn)}
+.ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;background:var(--warn-soft);color:var(--ink);font-size:.88rem}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+kbd{font-family:var(--mono);font-size:.75rem;border:1px solid var(--line);border-radius:3px;padding:0 4px;background:var(--panel)}
+@media (max-width:760px){.edb{grid-template-columns:1fr}.stage{min-height:300px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <h1>Sign List Glyph Editor</h1>
+  <p class="lede">All 1839 sign images cut from Parpola's 1994 sign list (Fig. 5.1). Click an image to clean it up with a pen and an eraser, darken faint strokes, or mark it to be cut again from the scan. Saved images are kept with this page; Claude collects them and rebuilds the corpus browser from them.</p>
+  <div class="legend">
+    <span><b style="font-family:var(--mono)">311j ◯</b> principal variant (from the 1995 coding)</span>
+    <span><i class="dot ed"></i> edited image saved</span>
+    <span><i class="dot rc"></i> marked for recutting</span>
+    <span><i class="dot nt"></i> has a note</span>
+  </div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Sign, e.g. 311 or 070c" aria-label="Find sign" autocomplete="off" spellcheck="false">
+    <div class="seg" id="flt" role="group" aria-label="Show">
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="done">Edited or marked</button>
+      <button type="button" data-f="todo">Not touched</button>
+    </div>
+    <span class="count" id="count"></span>
+    <span class="status" id="status">Connecting to storage…</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="ed" role="dialog" aria-modal="true" aria-labelledby="edt">
+    <div class="edh">
+      <h2 id="edt">—</h2>
+      <span class="meta" id="edmeta"></span>
+      <span class="sp"></span>
+      <button class="btn" id="prev" type="button" title="Previous image (,)">← Previous</button>
+      <button class="btn" id="next" type="button" title="Next image (.)">Next →</button>
+      <button class="btn" id="close" type="button" title="Close (Esc)">Close</button>
+    </div>
+    <div class="ask" id="ask" hidden>
+      <span>This image has unsaved changes.</span>
+      <button class="btn pri" id="askSave" type="button">Save and continue</button>
+      <button class="btn" id="askDrop" type="button">Discard changes</button>
+      <button class="btn" id="askStay" type="button">Keep editing</button>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Tool">
+        <button type="button" id="tPen" aria-pressed="false" title="Pen, black ink (B)">Pen</button>
+        <button type="button" id="tEr" aria-pressed="true" title="Eraser, white (E)">Eraser</button>
+      </div>
+      <label>Size <input type="range" id="size" min="1" max="40" value="6"><span class="val" id="sizeV">6</span></label>
+      <button class="btn" id="undo" type="button" title="Undo (Ctrl+Z)">Undo</button>
+      <button class="btn" id="redo" type="button" title="Redo (Ctrl+Y)">Redo</button>
+      <label>Darken <input type="range" id="gam" min="10" max="40" value="20"><span class="val" id="gamV">2.0</span></label>
+      <button class="btn" id="dark" type="button" title="Make grey strokes darker">Apply</button>
+      <label>Whiten above <input type="range" id="thr" min="120" max="250" value="215"><span class="val" id="thrV">215</span></label>
+      <button class="btn" id="white" type="button" title="Turn light grey haze to white">Apply</button>
+      <button class="btn" id="revert" type="button" title="Go back to the image as first cut">Original</button>
+    </div>
+    <div class="edb">
+      <div class="stage" id="stage"><canvas id="cv"></canvas><div id="cur" hidden></div></div>
+      <div class="side">
+        <h3>In the scan</h3>
+        <canvas id="ctx"></canvas>
+        <span class="meta" id="ctxmeta"></span>
+        <label class="chk"><input type="checkbox" id="recut"> Cut this image again from the scan</label>
+        <label for="note" class="meta">Note for Claude (wrong number, wrong letter, missing part…)</label>
+        <textarea id="note" placeholder="e.g. right half missing; letter should be d"></textarea>
+      </div>
+    </div>
+    <div class="savebar">
+      <button class="btn pri" id="save" type="button" title="Save (Ctrl+S)">Save</button>
+      <span class="msg" id="msg"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+const G=JSON.parse(document.getElementById('gdata').textContent);
+const $=id=>document.getElementById(id);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const TS=0.4;           // thumbnail scale in thumbs.png
+let REC={};             // db records: f -> {asset, note, recut, ts}
+let db=null,assets=null,filter='all',q='';
+const byF={};G.forEach((d,i)=>{d.i=i;byF[d.f]=d});
+
+/* ---------- grid ---------- */
+function tileImg(d){
+  const r=REC[d.f];
+  if(r&&r.asset){const im=el('img','im');im.src='/_blob/'+r.asset;im.alt='';im.width=Math.round(d.w*TS);im.height=Math.round(d.h*TS);return im}
+  const s=el('span','im');const [x,y,w,h]=d.t;s.style.width=w+'px';s.style.height=h+'px';
+  s.style.background='var(--paper) url(thumbs.png) '+(-x)+'px '+(-y)+'px no-repeat';return s}
+function touched(d){const r=REC[d.f];return !!(r&&(r.asset||r.recut||(r.note||'').trim()))}
+function visible(){
+  const t=q.trim().toLowerCase().replace(/^0+/,'');
+  return G.filter(d=>{
+    if(filter==='done'&&!touched(d))return false;
+    if(filter==='todo'&&touched(d))return false;
+    if(!t)return true;
+    const m=/^(\d+)([a-z]*)$/.exec(t);if(!m)return false;
+    return String(d.s)===m[1]&&(!m[2]||d.v===m[2])});
+}
+function renderGrid(){
+  const g=$('grid');g.replaceChildren();const L=visible();
+  for(const d of L){
+    const b=el('button','tile'+(d.pr?' pr':''));b.type='button';b.dataset.f=d.f;
+    const r=REC[d.f]||{};const fl=el('span','flag');
+    if(r.asset)fl.append(el('i','dot ed'));if(r.recut)fl.append(el('i','dot rc'));if((r.note||'').trim())fl.append(el('i','dot nt'));
+    b.append(fl,tileImg(d),el('span','lab',label(d)));
+    b.title=label(d)+(d.pr?' — principal variant':'')+((r.note||'').trim()?'\nNote: '+r.note:'');
+    b.onclick=()=>openEd(d.i);g.append(b)}
+  const n=G.filter(touched).length;
+  $('count').textContent=L.length+' shown · '+n+' edited or marked';
+}
+const label=d=>String(d.s).padStart(3,'0')+(d.v==='_'?'':d.v);
+$('q').oninput=()=>{q=$('q').value;renderGrid()};
+for(const b of $('flt').children)b.onclick=()=>{filter=b.dataset.f;for(const x of $('flt').children)x.setAttribute('aria-pressed',String(x===b));renderGrid()};
+
+/* ---------- images ---------- */
+const imgCache={};
+function loadImg(src){if(!imgCache[src])imgCache[src]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Could not load '+src));i.src=src});return imgCache[src]}
+
+/* ---------- editor ---------- */
+const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+let cur=-1,tool='er',zoom=4,undoS=[],redoS=[],dirty=false,orig=false,pending=null;
+function setTool(t){tool=t;$('tPen').setAttribute('aria-pressed',String(t==='pen'));$('tEr').setAttribute('aria-pressed',String(t==='er'));sizeCursor()}
+$('tPen').onclick=()=>setTool('pen');$('tEr').onclick=()=>setTool('er');
+$('size').oninput=()=>{$('sizeV').textContent=$('size').value;sizeCursor()};
+$('gam').oninput=()=>{$('gamV').textContent=($('gam').value/10).toFixed(1)};
+$('thr').oninput=()=>{$('thrV').textContent=$('thr').value};
+function snap(){return cx.getImageData(0,0,cv.width,cv.height)}
+function pushUndo(){undoS.push(snap());if(undoS.length>60)undoS.shift();redoS=[];markDirty()}
+function markDirty(){dirty=true;updBtns()}
+function updBtns(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
+$('undo').onclick=()=>{if(!undoS.length)return;redoS.push(snap());cx.putImageData(undoS.pop(),0,0);dirty=true;updBtns()};
+$('redo').onclick=()=>{if(!redoS.length)return;undoS.push(snap());cx.putImageData(redoS.pop(),0,0);dirty=true;updBtns()};
+function mapPix(f){pushUndo();const im=snap(),a=im.data;for(let i=0;i<a.length;i+=4){const v=f(a[i]);a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}cx.putImageData(im,0,0)}
+$('dark').onclick=()=>{const g=$('gam').value/10;const lut=new Uint8ClampedArray(256);for(let v=0;v<256;v++)lut[v]=255*Math.pow(v/255,g);mapPix(v=>lut[v])};
+$('white').onclick=()=>{const t=+$('thr').value;mapPix(v=>v>=t?255:v)};
+$('revert').onclick=async()=>{const d=G[cur];pushUndo();await drawOrig(d);orig=true;msg('Showing the original cut. Save to keep it.')};
+
+async function drawOrig(d){const a=await loadImg('atlas'+d.p+'.png');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(a,d.x,d.y,d.w,d.h,0,0,d.w,d.h)}
+function fit(){const d=G[cur];if(!d)return;const st=$('stage');const W=st.clientWidth-24,H=Math.max(320,Math.min(window.innerHeight*0.62,700))-24;
+  zoom=Math.max(1,Math.min(W/d.w,H/d.h,8));cv.style.width=Math.round(d.w*zoom)+'px';cv.style.height=Math.round(d.h*zoom)+'px';sizeCursor()}
+window.addEventListener('resize',()=>{if(!$('sheet').hidden)fit()});
+async function openEd(i){
+  if(dirty&&cur>=0&&i!==cur){pending=i;$('ask').hidden=false;return}
+  cur=i;const d=G[i];const r=REC[d.f]||{};
+  $('sheet').hidden=false;document.body.style.overflow='hidden';
+  $('edt').textContent=label(d)+(d.pr?'  ◯':'');
+  $('edmeta').textContent='scan page '+d.p+' · '+d.w+'×'+d.h+' px'+(d.pr?' · principal variant':'');
+  $('note').value=r.note||'';$('recut').checked=!!r.recut;
+  $('prev').disabled=i===0;$('next').disabled=i===G.length-1;
+  cv.width=d.w;cv.height=d.h;undoS=[];redoS=[];dirty=false;orig=false;updBtns();fit();msg('');
+  try{
+    if(r.asset){const im=await loadImg('/_blob/'+r.asset);cx.fillStyle='#fff';cx.fillRect(0,0,d.w,d.h);cx.drawImage(im,0,0,d.w,d.h);msg('Showing your saved edit.')}
+    else await drawOrig(d);
+  }catch(e){msg(e.message,true)}
+  drawCtx(d)}
+async function drawCtx(d){
+  const c=$('ctx'),k=c.getContext('2d');const S=.5;
+  const x0=Math.max(0,(d.cx-300)*S),y0=Math.max(0,(d.y0-40)*S),w=600*S,h=(d.y1-d.y0+80)*S;
+  c.width=w;c.height=h;k.fillStyle='#fff';k.fillRect(0,0,w,h);
+  try{const im=await loadImg('page'+d.p+'.jpg');if(G[cur]!==d)return;k.drawImage(im,x0,y0,w,h,0,0,w,h);
+    k.strokeStyle='rgba(31,95,139,.8)';k.lineWidth=1.5;k.strokeRect(d.cx*S-x0-62,1,124,h-2)}
+  catch(e){k.fillStyle='#888';k.fillText('Scan not loaded',10,20)}
+  $('ctxmeta').textContent='Scan page '+d.p+'; the frame marks this variant’s column.'}
+function msg(t,bad){const m=$('msg');m.textContent=t;m.className='msg'+(bad?' bad':'')}
+function closeEd(){if(dirty){pending='close';$('ask').hidden=false;return}$('sheet').hidden=true;document.body.style.overflow='';cur=-1;renderGrid()}
+$('close').onclick=closeEd;
+$('prev').onclick=()=>{if(cur>0)openEd(cur-1)};$('next').onclick=()=>{if(cur<G.length-1)openEd(cur+1)};
+function goPending(){const p=pending;pending=null;$('ask').hidden=true;if(p==='close'){$('sheet').hidden=true;document.body.style.overflow='';cur=-1;renderGrid()}else if(p!=null)openEd(p)}
+$('askSave').onclick=async()=>{if(await save())goPending()};
+$('askDrop').onclick=()=>{dirty=false;goPending()};
+$('askStay').onclick=()=>{pending=null;$('ask').hidden=true};
+$('note').oninput=()=>{dirty=true};$('recut').onchange=()=>{dirty=true};
+
+/* drawing */
+const cur_=$('cur');let drawing=false,last=null;
+function pos(e){const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*cv.width,(e.clientY-b.top)/b.height*cv.height]}
+function sizeCursor(){const s=+$('size').value*zoom;cur_.style.width=cur_.style.height=Math.max(4,s)+'px';cur_.style.borderColor=tool==='pen'?'var(--ink)':'var(--accent)'}
+function moveCursor(e){const st=$('stage').getBoundingClientRect();cur_.style.left=(e.clientX-st.left)+'px';cur_.style.top=(e.clientY-st.top)+'px'}
+function stroke(a,b){cx.strokeStyle=cx.fillStyle=tool==='pen'?'#000':'#fff';cx.lineWidth=+$('size').value;cx.lineCap='round';cx.lineJoin='round';
+  cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();
+  if(a===b){cx.beginPath();cx.arc(a[0],a[1],cx.lineWidth/2,0,7);cx.fill()}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);pushUndo();drawing=true;last=pos(e);stroke(last,last)});
+cv.addEventListener('pointermove',e=>{moveCursor(e);cur_.hidden=false;if(!drawing)return;const p=pos(e);stroke(last,p);last=p});
+cv.addEventListener('pointerup',()=>{drawing=false});cv.addEventListener('pointercancel',()=>{drawing=false});
+cv.addEventListener('pointerleave',()=>{cur_.hidden=true});
+
+/* keys */
+document.addEventListener('keydown',e=>{
+  if($('sheet').hidden)return;
+  const typing=/^(TEXTAREA|INPUT)$/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox';
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();return}
+  if(e.key==='Escape'){closeEd();return}
+  if(typing)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('redo').click();return}
+  if(e.key==='b')setTool('pen');else if(e.key==='e')setTool('er');
+  else if(e.key===',')$('prev').click();else if(e.key==='.')$('next').click();
+  else if(e.key==='['){$('size').value=Math.max(1,$('size').value-1);$('size').oninput()}
+  else if(e.key===']'){$('size').value=Math.min(40,+$('size').value+1);$('size').oninput()}
+});
+
+/* saving */
+let saving=false;
+async function save(){
+  if(saving)return false;const d=G[cur];if(!d)return false;
+  if(!db){msg('Saving is not available here: storage did not connect. Open the page signed in to claude.ai.',true);return false}
+  saving=true;$('save').disabled=true;msg('Saving…');
+  try{
+    const prev=REC[d.f]||{};let asset=prev.asset||null;
+    if(orig&&!imageChangedSinceOrig){asset=null}          // "Original" pressed and nothing drawn since
+    else if(undoS.length){
+      if(!assets)throw new Error('Saving images needs edit access to this page.');
+      const blob=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('Could not encode the image')),'image/png'));
+      const r=await assets.upload(blob,{type:'image/png'});asset=r.id}
+    const rec={f:d.f,asset,note:$('note').value.trim(),recut:$('recut').checked,ts:Date.now()};
+    await db.collection('glyphs').doc(d.f).set(rec);
+    REC[d.f]=rec;dirty=false;undoS=[];redoS=[];orig=false;imageChangedSinceOrig=false;updBtns();
+    msg('Saved '+label(d)+(asset?' with edited image':'')+'.');return true
+  }catch(e){msg('Not saved: '+(e&&e.message||e.code||e),true);return false}
+  finally{saving=false;$('save').disabled=false}
+}
+// track whether pixels changed after "Original" was pressed
+let imageChangedSinceOrig=false;
+const _push=pushUndo;pushUndo=function(){if(orig)imageChangedSinceOrig=true;_push()};
+$('save').onclick=save;
+
+/* storage */
+renderGrid();
+(async()=>{
+  const t=setTimeout(()=>{if(!db){$('status').textContent='Storage not connected: you can look, but not save.';$('status').className='status bad'}},10000);
+  try{db=await claude.use('db')}catch(e){db=null}
+  try{assets=await claude.use('assets')}catch(e){assets=null}
+  clearTimeout(t);
+  if(!db){$('status').textContent='Storage not connected: you can look, but not save.';$('status').className='status bad';return}
+  $('status').textContent=assets?'Saving on':'Notes can be saved; image saving needs edit access';
+  db.collection('glyphs').onSnapshot(s=>{const R={};for(const x of s.docs){const v=x.data();if(v)R[x.id]=v}REC=R;if($('sheet').hidden)renderGrid();else{const n=G.filter(touched).length;$('count').textContent=visible().length+' shown · '+n+' edited or marked'}},
+    e=>{$('status').textContent='Storage error: '+(e.code||'unknown')+'. Reload the page.';$('status').className='status bad'});
+})();
+</script>

@@ -1,0 +1,97 @@
+<div class="wrap">
+  <h1>Cross-check with the 1995 coding</h1>
+  <p class="lede">Inscriptions where our 1979 reading and Parpola's 1995 coded corpus disagree after mapping signs through the concordance. Each sign shows its number, with the equivalent in the other numbering below it (<code>?</code> = no mapping). Differences are highlighted. The glyph row draws the 1995 coding with the variant glyphs from Parpola's 1994 sign list (Fig. 5.1), in the same direction as the scan. Both rows are in our reading order (right to left), with the 1995 lines reordered to match ours.</p>
+  <p class="lede">Choose <b>Ours is right</b> or <b>Not a real difference</b> (line order, a different grapheme analysis, or a wrong pairing). To correct our reading, edit the box (1979 numbers, <code>*</code> = underlined, <code>/</code> = line boundary); it is saved as you type.</p>
+  <div class="legend"><span><span class="sw">147</span> differs from the other coding</span><span>Code line: type, lines (<code>_</code> = one line), icon</span><span>Paired by number or by content (similarity score)</span></div>
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <label class="tog"><input type="checkbox" id="undec"> Undecided only</label>
+    <div class="progress" id="progress"></div>
+  </div>
+  <div class="status" id="status" role="status"></div>
+  <div class="list" id="list"></div>
+</div>
+<script>
+const DATA=JSON.parse(document.getElementById('data').textContent);const ITEMS=DATA.items,SP=DATA.sprite;
+const KIND={sign:'Different sign',delete:'Missing in 1995',insert:'Missing in ours',replace:'Different stretch'};
+const TABS=[['all','All'],['sign','Different sign'],['delete','Missing in 1995'],['insert','Missing in ours'],['replace','Different stretch'],['key','Paired by number'],['content','Paired by content']];
+const inTab=(i,k)=>k==='all'||i.kinds.includes(k)||i.how===k;
+let filter='all',undecOnly=false,V={},db=null,canWrite=true;
+const $=id=>document.getElementById(id);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const norm=s=>(s||'').trim().split(/\s+/).join(' ');
+const byN={};ITEMS.forEach(i=>byN[i.n]=i);
+const changedR=(n,v)=>!!(v&&v.reading&&byN[n]&&norm(v.reading)!==norm(byN[n].text));
+const decided=n=>{const v=V[n];return !!(v&&(v.choice||changedR(n,v)))};
+function renderTabs(){const t=$('tabs');t.replaceChildren();
+  for(const [k,lab] of TABS){const n=ITEMS.filter(i=>inTab(i,k)).length;if(!n)continue;
+    const b=el('button','tab',lab);b.type='button';b.setAttribute('aria-pressed',String(filter===k));b.append(el('span','n',String(n)));
+    b.onclick=()=>{filter=k;renderTabs();renderList()};t.append(b)}}
+function renderProgress(){const d=ITEMS.filter(i=>decided(i.n)).length;$('progress').replaceChildren(el('b',null,String(d)),document.createTextNode(` of ${ITEMS.length} decided`))}
+function toks(arr){const box=el('div','toks');for(const [t,d,o] of arr){
+  if(t==='/'){box.append(el('span','tk b','/'));continue}
+  const s=el('span','tk'+(d?' d':''));s.append(el('span',null,t),el('small',null,o));box.append(s)}return box}
+function glyphs(arr){const box=el('div','glyphs');let line=el('div','gline');box.append(line);
+  for(const [t,d] of arr){
+    if(t==='/'){line=el('div','gline');box.append(line);continue}
+    const p=SP[t];const g=el('span','gl'+(d?' d':''));g.title=t;
+    if(p){const [x,y,w,h]=p,f=0.5;g.style.width=(w*f)+'px';g.style.height=(h*f)+'px';
+      const i=el('i');i.style.width=(w*f)+'px';i.style.height=(h*f)+'px';
+      i.style.maskPosition=i.style.webkitMaskPosition=(-x*f)+'px '+(-y*f)+'px';
+      i.style.maskSize=i.style.webkitMaskSize=(2000*f)+'px auto';g.append(i)}
+    else{g.classList.add('tx');g.textContent=t}
+    line.append(g)}
+  return box}
+async function save(n,patch){
+  V[n]=Object.assign({choice:null,reading:'',note:''},V[n]||{},patch);renderProgress();mark(n);
+  if(!db||!canWrite){$('status').textContent='Saving is not available here; decisions stay in this view only.';return}
+  try{await db.doc('xcheck/'+n).set(V[n]);$('status').textContent='Saved '+n+'.'}
+  catch(e){if(e&&(e.code==='not_granted'||e.code==='permission_denied')){canWrite=false;$('status').textContent='You can view this page but not save.'}else $('status').textContent='Could not save '+n+' ('+(e&&e.code||'error')+'). Try again.'}
+}
+const cards={};
+function mark(n){const c=cards[n];if(!c)return;const it=c.it,v=V[n]||{};const ch=changedR(n,v);
+  c.card.classList.toggle('done',decided(n));
+  c.bo.setAttribute('aria-pressed',String(v.choice==='ours'));c.ba.setAttribute('aria-pressed',String(v.choice==='artefact'));
+  c.fix.classList.toggle('changed',ch);
+  if(document.activeElement!==c.fix)c.fix.value=v.reading||it.text;
+  c.tag.hidden=!decided(n);c.tag.textContent=ch?'Corrected':v.choice==='artefact'?'Not a real difference':'Ours is right';
+  if(document.activeElement!==c.note)c.note.value=v.note||''}
+function card(it){
+  const c=el('article','card');const h=el('div','chead');
+  h.append(el('span','num',it.n),el('span','code',it.code));for(const k of it.kinds)h.append(el('span','pill',KIND[k]));
+  h.append(el('span','meta',(it.how==='key'?'paired by number':'paired by content')+' · 1995 '+it.e95+' · score '+it.score.toFixed(2)));
+  const tag=el('span','verdict-tag');tag.hidden=true;h.append(tag);c.append(h);
+  const g=el('div','readings');g.style.gridTemplateColumns='auto 1fr';
+  const l=el('div','rl','Ours 1979 ');l.append(el('span',null,'p.'+it.page));g.append(l,toks(it.ours));
+  g.append(el('div','rl','1995 coding'),toks(it.c95));
+  g.append(el('div','rl','1995 glyphs'),glyphs(it.c95));c.append(g);
+  const ps=el('div','picks');
+  const bo=el('button','pick','Ours is right');bo.type='button';bo.onclick=()=>save(it.n,{choice:(V[it.n]||{}).choice==='ours'?null:'ours'});
+  const ba=el('button','pick','Not a real difference');ba.type='button';ba.onclick=()=>save(it.n,{choice:(V[it.n]||{}).choice==='artefact'?null:'artefact'});
+  ps.append(bo,ba);c.append(ps);
+  const ex=el('div','row-extra');
+  const fix=el('input','fix');fix.type='text';fix.value=it.text;fix.setAttribute('aria-label','Reading of '+it.n);fix.spellcheck=false;
+  let tm=null;fix.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>save(it.n,{reading:norm(fix.value)}),700)};
+  const note=el('input','note');note.type='text';note.placeholder='Comment (optional)';note.setAttribute('aria-label','Comment on '+it.n);
+  let tn=null;note.oninput=()=>{clearTimeout(tn);tn=setTimeout(()=>save(it.n,{note:note.value}),700)};
+  ex.append(fix,note);c.append(ex);
+  if(it.img){const sc=el('div','scan');const img=el('img');img.src=it.img;img.alt='Scan of inscription '+it.n;img.loading='lazy';
+    img.onload=()=>{img.style.width=Math.min(img.naturalWidth,1040)+'px'};sc.append(img);c.append(sc)}
+  else c.append(el('p','none','No scan crop: this inscription was read from a sorted list.'));
+  cards[it.n]={card:c,bo,ba,fix,note,tag,it};return c}
+function renderList(){const L=$('list');L.replaceChildren();
+  const items=ITEMS.filter(i=>inTab(i,filter)&&(!undecOnly||!decided(i.n)));
+  if(!items.length){L.append(el('p','empty','Nothing left in this view.'));return}
+  for(const it of items){L.append(cards[it.n]?cards[it.n].card:card(it));mark(it.n)}}
+$('undec').onchange=e=>{undecOnly=e.target.checked;renderList()};
+renderTabs();renderProgress();renderList();
+(async()=>{
+  try{db=await claude.use('db')}catch(e){db=null}
+  if(!db){$('status').textContent='Saving is not available in this view; decisions stay on this page only.';return}
+  let loaded=false;const timer=setTimeout(()=>{if(!loaded)$('status').textContent='Saved decisions cannot be reached yet.'},10000);
+  db.collection('xcheck').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer);if($('status').textContent.startsWith('Saved decisions'))$('status').textContent=''}
+    for(const d of snap.docs){const v=d.data()||{};V[d.id]={choice:v.choice||null,reading:v.reading||'',note:v.note||''};mark(d.id)}
+    renderProgress()},e=>{clearTimeout(timer);$('status').textContent='Saved decisions are unavailable ('+e.code+').'});
+})();
+</script>

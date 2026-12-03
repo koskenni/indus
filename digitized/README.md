@@ -93,3 +93,25 @@ short and long strokes, which the 1979 plotter list draws identically, so 121, 1
 accounted for: `sign` (a different sign), `delete` (a sign we have that the 1995 coding lacks), `insert` (the
 reverse), `replace` (unequal stretches). The `match` column says whether the pair was found by number
 (`key`) or by content (`content`; less certain). Scripts: `pipeline/concordance/`.
+
+## Parpola 1994 sign list glyphs (signlist_1994/)
+
+Scanned at 600 dpi from Parpola 1994, *Deciphering the Indus Script*, Fig. 5.1 (nine pages; originals in `~/ai/indus/signs/`, page 4 was scanned upside down and is rotated in processing).
+
+- `signlist_1994/glyphs/` — one cleaned PNG per variant cell: 1839 cells, signs 1–386 and 1\*–12\* (files `NNNx.png`, e.g. `311j.png`; signs without variants have no letter, e.g. `342.png`; starred signs are `1x.png`…`12x.png`).
+- `signlist_1994/variants.tsv` — sign, variant letter, file, scan page, row, x position.
+- `signlist_1994/glyphs/code_map.json` — every sign+variant code used in the 1995 coded corpus mapped to its glyph file. Codes with a letter use that variant; `_`, `*`, `1`, `2` use the sign's only or most common variant. The class codes `001:`–`007:` have no glyph.
+- Labels were assigned by detecting the cells and caption lines, clustering the label characters, decoding the number/letter sequence, and checking every row visually; corrections are in `pipeline/signlist_1994/overrides.txt`. Every sign's letters run a, b, c… without gaps, and every code in the 1995 corpus has a glyph.
+- Principal (circled) variants: the 1995 coding almost always gives a sign one fixed variant letter, and that letter is the circled principal variant of the sign list (checked by eye for frequent signs). So the 1995 corpus records each sign's standard form, not the shape on the individual object; only about ten occurrences carry a different letter.
+- The first cleanup erased anything circle-shaped in a cell's label corner and so damaged 107 glyphs; these were recut without that step on 2026-12-03, and `crop.py` now erases a label only in the 7 cells where one had survived (`LABEL_LEFT`).
+- Glyphs can be cleaned by hand on a private editing page built by `pipeline/gedit/` (`prep.py` packs the glyphs and scan pages; `apply.py` copies saved edits into `glyphs/` and rebuilds the sprite and the corpus browser). 101g has been cleaned this way.
+
+## 1995 corpus browser
+
+`pipeline/browse95/` builds a browsing page for the whole 1995 coded corpus (4122 texts), drawn with the 1994 sign-list glyphs (`data.py` → `data.json`; `body.html` is the page with the data inserted as a JSON block; the glyph sprite is `glyphs95.png` from `pipeline/signlist_1994/sprite.py`). Search by text number or sign sequence in reading order, filter by collection or sign, sign index with frequencies, and links between identical copies (from the 1995 group id).
+Sign codes are shown as in the printed list (`311j`); a search term with a letter matches only that variant. Build: `python3 data.py && python3 build.py`.
+
+## Review page for the 165 cross-check inscriptions
+
+`pipeline/xreview/` builds the page that shows, for each inscription where our reading and the 1995 coding differ, the scan crop, our reading and the 1995 coding drawn with the 1994 glyphs (`items.py` → `items.json` and `scans/`; `build.py` inserts the data into `body.html`).
+
