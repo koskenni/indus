@@ -15,6 +15,9 @@ BOX={
  '373d':(8,3635,5168,3762,5374),
  '373e':(8,3888,5168,4027,5374),
  '373h':(9,1163,643,1292,853),
+ '272b':(6,3420,4265,3562,4458),  # cell had picked up 272a's grid
+ '272d':(6,3930,4265,4092,4458),  # keep the caption "74" out
+ '315a':(8,3645,968,3832,1150),   # cell was shifted onto 315b's label
 }
 def main():
   out=sys.argv[1:] and sys.argv[1:] or ['glyphs','/home/koskenni/ai/indus/digitized/signlist_1994/glyphs']

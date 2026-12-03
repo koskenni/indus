@@ -56,8 +56,16 @@ for (p,r),rc in sorted(byrow.items()):
         nc,lab,st,cen=cv2.connectedComponentsWithStats(ink,connectivity=8)
         keep=np.zeros_like(ink)
         W=xr-xl
+        # dotted lines above/below a sign mark its vertical place in the text line: keep them.
+        # a dotted row = at least 3 short flat dashes at the same height
+        dash=[k for k in range(1,nc) if st[k][3]<=6 and 2<=st[k][2]<=45 and st[k][4]>=3 and 15<=st[k][1]<=sub.shape[0]-20]  # not ruled-line remnants at the edges
+        dotted=set()
+        for k in dash:
+            row=[j for j in dash if abs(st[j][1]-st[k][1])<=4]
+            if len(row)>=3: dotted.update(row)
         for k in range(1,nc):
             x,y,w,h,a=st[k]
+            if k in dotted: keep[lab==k]=1; continue
             if a<12: continue
             ccx=xl+x+w/2
             big = h>=45 or w>=45
@@ -76,7 +84,7 @@ for (p,r),rc in sorted(byrow.items()):
             bb=max(bigb)
             for k in range(1,nc):
                 x,y,w,h,a=st[k]
-                if y>bb-2 and y>sub.shape[0]-75 and h<45 and w<45: keep[lab==k]=0
+                if y>bb-2 and y>sub.shape[0]-75 and k not in dotted and h<45 and w<45: keep[lab==k]=0
         ys,xs=np.where(keep)
         # drop isolated far fragments: keep within the main body's extent + margin
         bx0,bx1,by0,by1=xs.min(),xs.max(),ys.min(),ys.max()
